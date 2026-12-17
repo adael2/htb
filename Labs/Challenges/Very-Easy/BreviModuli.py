@@ -6,9 +6,9 @@ HOST = '154.57.164.78'
 PUERTO = 32041
 
 def factor220bits(n):
-    cmd = f'print(factorint({n})[,1])'
-    out = subprocess.check_output(["gp", "-q", "-f"], input=cmd, text=True)
-    p, q = [int(x) for x in out.strip().strip("[]~").split(",")]
+    out = subprocess.check_output(["factor", str(n)], text=True)
+    _, factores = out.strip().split(":")
+    p, q = [int(x) for x in factores.split()]
     return min(p, q), max(p, q)
 
 conn = remote(HOST, PUERTO)
