@@ -1,14 +1,15 @@
 from Crypto.PublicKey import RSA
 from pwn import *
-import sage.all
+import subprocess
 
 HOST = '154.57.164.78'
 PUERTO = 32041
 
 def factor220bits(n):
-    # sage.all.factor devuelve una lista de tuplas [(p, 1), (q, 1)]
-    factores = [int(f[0]) for f in sage.all.factor(n)]
-    return min(factores), max(factores)
+    cmd = f'print(factorint({n})[,1])'
+    out = subprocess.check_output(["gp", "-q", "-f"], input=cmd, text=True)
+    p, q = [int(x) for x in out.strip().strip("[]~").split(",")]
+    return min(p, q), max(p, q)
 
 conn = remote(HOST, PUERTO)
 
