@@ -2,8 +2,8 @@ from Crypto.PublicKey import RSA
 from pwn import *
 import subprocess
 
-HOST = '154.57.164.78'
-PUERTO = 32041
+HOST = '154.57.164.70'
+PUERTO = 35954
 
 def factor220bits(n):
     out = subprocess.check_output(["factor", str(n)], text=True)
@@ -13,16 +13,24 @@ def factor220bits(n):
 
 conn = remote(HOST, PUERTO)
 
-# Captura la clave pública PEM
-conn.recvuntil(b'-----BEGIN PUBLIC KEY-----')
-pem_data = b'-----BEGIN PUBLIC KEY-----' + conn.recvuntil(b'-----END PUBLIC KEY-----')
+for _ in range(5):
+    # Captura la clave pública PEM
+    conn.recvuntil(b'-----BEGIN PUBLIC KEY-----')
+    pem_data = b'-----BEGIN PUBLIC KEY-----' + conn.recvuntil(b'-----END PUBLIC KEY-----')
 
-pub_key = RSA.import_key(pem_data)
-n, e = pub_key.n, pub_key.e
+    pub_key = RSA.import_key(pem_data)
+    n, e = pub_key.n, pub_key.e
+    print("ready to sent...")
+    p, q = factor220bits(n)
+    print("done...")
 
-p, q = factor220bits(n)
+    phi = (p - 1) * (q - 1)
+    d = pow(e, -1, phi)
 
-phi = (p - 1) * (q - 1)
-d = pow(e, -1, phi)
+    print(f"p={p}, q={q}, d={d}")
 
-print(f"p={p}, q={q}, d={d}")
+    conn.sendlineafter(b'pumpkin = ', str(p).encode())
+    conn.sendlineafter(b'pumpkin = ', str(q).encode())
+    conn.recvline()
+flag = conn.recvline.strip().decode()
+print(flag)
